@@ -187,7 +187,7 @@ go vet ./...
 
 ## 许可与免责声明
 
-本仓库当前为**私有**状态，未授予任何公开许可：源码包含可利用链构造与靶场触发脚本，公开前需要先决定这部分内容的分发方式与上游资料的许可来源。
+本仓库**完整公开**，含可利用链构造与靶场触发脚本，未授予任何许可（保留全部权利）。正因如此，下面的使用边界不是建议而是前提。
 
 工具按"现状"提供。使用者需自行评估并承担使用过程中的全部风险与责任；因超出授权范围使用或误用造成的任何损失，由使用者自行承担。严禁将本工具用于未授权的渗透测试、攻击、破坏、数据窃取、持久化驻留、横向移动或建立命令与控制基础设施。
 
@@ -279,6 +279,6 @@ UI assets are embedded with `//go:embed ui/*`. CGO is disabled on Windows, so co
 
 ## License and disclaimer
 
-This repository is currently **private** and grants no public license: the source contains exploit-chain construction and a lab trigger script, so publishing requires a decision about how that material is distributed and about the licensing of upstream reference content.
+This repository is **fully public**, exploit-chain construction and the lab trigger script included, and grants no license (all rights reserved). That is exactly why the usage boundary below is a precondition, not a suggestion.
 
 The tool is provided as-is. You are responsible for evaluating and accepting all risk in its use, and for any loss caused by operating outside your authorization. Do not use it for unauthorized penetration testing, attacks, destruction, data theft, persistent implantation, lateral movement, or building command-and-control infrastructure.
