@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracle24Shell 检测验证台 · 功能介绍与使用指南</title>
+<style>
+  :root {
+    --bg: #F6F7F7;
+    --panel: #FFFFFF;
+    --line: #E6E8E8;
+    --line-2: #D6DADA;
+    --fg: #14181A;
+    --fg-2: #4E5856;
+    --dim: #8A9492;
+    --brand: #0F9D78;
+    --brand-2: #0B8563;
+    --brand-dim: rgba(15, 157, 120, 0.08);
+    --danger: #D93A38;
+    --safe: #0F9D78;
+    --warn: #B4741A;
+    --info: #2563C9;
+    --mono: "Cascadia Mono", "JetBrains Mono", "Consolas", ui-monospace, monospace;
+    --sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 24px 64px; }
+  a { color: var(--brand-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: #EEF3F2;
+    color: #0B6B50;
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+  pre {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    background: #101614;
+    color: #D7E6E0;
+    padding: 14px 16px;
+    border-radius: 10px;
+    overflow: auto;
+    margin: 10px 0 0;
+  }
+  h1, h2, h3 { line-height: 1.35; margin: 0; }
+  h2 {
+    font-size: 19px;
+    letter-spacing: 0.2px;
+    margin: 40px 0 16px;
+    padding-left: 12px;
+    border-left: 4px solid var(--brand);
+  }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 8px 0; color: var(--fg-2); }
+  ul { margin: 8px 0; padding-left: 20px; color: var(--fg-2); }
+  li { margin: 4px 0; }
+  strong { color: var(--fg); }
+
+  /* Hero */
+  .hero {
+    background:
+      radial-gradient(900px 260px at 90% -20%, rgba(15,157,120,.16), transparent 60%),
+      linear-gradient(135deg, #FFFFFF 0%, #F1F8F5 100%);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 30px 32px;
+    box-shadow: 0 1px 2px rgba(16,24,40,.04);
+  }
+  .brandline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: var(--brand);
+    display: grid; place-items: center;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(15,157,120,.28);
+  }
+  .logo svg { width: 22px; height: 22px; }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2.4px;
+    color: var(--brand-2);
+    font-weight: 700;
+  }
+  .hero h1 { font-size: 28px; margin-top: 14px; }
+  .hero .lead { font-size: 15px; color: var(--fg-2); margin: 10px 0 18px; max-width: 820px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-size: 12px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: #fff;
+    color: var(--fg-2);
+    white-space: nowrap;
+  }
+  .chip.brand { background: var(--brand-dim); border-color: rgba(15,157,120,.28); color: var(--brand-2); font-weight: 600; }
+  .chip.warn { background: #FBF3E6; border-color: #EFD9B4; color: #8A5A12; font-weight: 600; }
+
+  .toc {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+  }
+  .toc a {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 12px;
+    color: var(--fg);
+    font-size: 13px;
+    transition: .15s;
+  }
+  .toc a:hover { border-color: var(--brand); text-decoration: none; transform: translateY(-1px); }
+  .toc .no { font-family: var(--mono); font-size: 11px; color: var(--brand-2); font-weight: 700; }
+
+  /* Cards */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(16,24,40,.04);
+  }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 820px) { .cards, .grid2, .grid3 { grid-template-columns: 1fr; } .hero { padding: 22px 18px; } }
+
+  .mod { position: relative; overflow: hidden; }
+  .mod::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+    background: var(--brand);
+    opacity: .85;
+  }
+  .mod-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .mod-no {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--brand);
+    padding: 2px 8px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+  .mod-head h3 { margin: 0; font-size: 16px; }
+  .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #EEF3F2;
+    color: var(--fg-2);
+    margin-left: auto;
+  }
+  .steps { counter-reset: step; margin: 8px 0 0; padding: 0; list-style: none; }
+  .steps li {
+    position: relative;
+    padding-left: 26px;
+    margin: 6px 0;
+    color: var(--fg-2);
+  }
+  .steps li::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute; left: 0; top: 2px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--brand-dim);
+    color: var(--brand-2);
+    font-size: 11px; font-weight: 700;
+    display: grid; place-items: center;
+    font-family: var(--mono);
+  }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin-top: 10px; font-size: 13px; }
+  .kv dt { color: var(--dim); }
+  .kv dd { margin: 0; color: var(--fg-2); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #F7FAF9; color: var(--fg-2); font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block; font-size: 11.5px; font-weight: 600;
+    padding: 1px 8px; border-radius: 6px; white-space: nowrap;
+  }
+  .badge.bad { background: #FDECEC; color: #B22321; }
+  .badge.ok { background: #E9F6F1; color: #0B7A5D; }
+  .badge.warn { background: #FBF3E6; color: #9A6416; }
+  .badge.muted { background: #EEF1F1; color: #5D6866; }
+
+  /* Callouts */
+  .note {
+    border: 1px solid #D7E6E0;
+    background: #F3FAF7;
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin: 12px 0;
+    color: #33524A;
+    font-size: 13.5px;
+  }
+  .note.warn { border-color: #F0DDBE; background: #FDF8EE; color: #6E521F; }
+  .note.danger { border-color: #F3CBCB; background: #FEF4F4; color: #7A2A2A; }
+  .note b { color: inherit; }
+  .note .t { font-weight: 700; display: block; margin-bottom: 2px; }
+
+  .footer {
+    margin-top: 44px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--dim);
+    font-size: 12px;
+    display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between;
+  }
+  .mono { font-family: var(--mono); }
+  .small { font-size: 12.5px; }
+  .mt0 { margin-top: 0; }
+  .mb0 { margin-bottom: 0; }
+
+  @media print {
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    .hero, .card { box-shadow: none; break-inside: avoid; }
+    .toc { display: none; }
+    h2 { break-after: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== HERO ===================== -->
+  <header class="hero">
+    <div class="brandline">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6 4.2 6v6.1c0 4.6 3.3 8.3 7.8 9.3 4.5-1 7.8-4.7 7.8-9.3V6L12 2.6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.7 12.1l2.5 2.5 4.2-4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="kicker">ORACLE24SHELL</div>
+        <div style="font-weight:700;font-size:14px">Oracle24Shell 检测验证台</div>
+      </div>
+    </div>
+    <h1>功能介绍与使用指南</h1>
+    <p class="lead">
+      面向 Oracle 数据库 <strong>CVE-2026-127507（Oracle24Shell / XDB 预认证 RCE）</strong> 的本地化检测、验证、日志狩猎、取证报告与修复指引工具。
+      单文件 Windows 可执行程序，双击启动浏览器界面，覆盖「排查 → 验证 → 主机 → 日志 → 报告 → 修复 → 运维管理」完整闭环，并支持对已连接的 Oracle 实例进行日常运维管理。
+    </p>
+    <div class="chips">
+      <span class="chip brand">CVE-2026-127507</span>
+      <span class="chip">v4.0.0 · Go 重写版</span>
+      <span class="chip">单文件 exe · 内嵌界面 · 无需安装</span>
+      <span class="chip">支持 HTTP / HTTPS 目标</span>
+      <span class="chip">仅绑定 127.0.0.1 · 结果不落盘</span>
+      <span class="chip warn">首次启动确认用户须知 · 后续默认授权（命令台仅本地靶场回显）</span>
+    </div>
+    <nav class="toc">
+      <a href="#what"><span class="no">01</span> 它是什么</a>
+      <a href="#quick"><span class="no">02</span> 快速上手</a>
+      <a href="#modules"><span class="no">03</span> 七大功能模块</a>
+      <a href="#verdict"><span class="no">04</span> 判定结果怎么看</a>
+      <a href="#lab"><span class="no">05</span> 本地靶场回显</a>
+      <a href="#repair"><span class="no">06</span> 修复基线速查</a>
+      <a href="#faq"><span class="no">07</span> 常见问题</a>
+      <a href="#about"><span class="no">08</span> 文件与实测</a>
+    </nav>
+  </header>
+
+  <!-- ===================== 01 WHAT ===================== -->
+  <h2 id="what">一、它是什么</h2>
+  <p>
+    Oracle24Shell 检测验证台是一个<strong>单文件、本机运行</strong>的 Oracle 数据库暴露面检测与取证工具。它把漏洞检测、安全确认、主机核验、日志狩猎、报告输出和修复建议集中在同一个经过重新设计的六页界面里，适合安全运维、应急响应与授权渗透测试场景。
+  </p>
+  <div class="cards" style="margin-top:12px">
+    <div class="card">
+      <h3>默认 RCE 探测 · 全目标回显</h3>
+      <p class="mb0">验证页不再区分模式，默认执行 <strong>RCE 探测</strong>：自动探测多个可能的 XDB 服务名（FREEXDB / XDB / ORCLXDB 等 + 主机名推导），命中后发送利用链。本地 <code>127.0.0.1</code> 靶场通过容器文件读取回显；任意其他 IP / 域名目标通过内置 OOB 回调监听取回命令输出（目标需可访问回调地址并具备 curl 或 wget）。首次启动阅读并确认《用户须知》后默认授权、无需逐次确认。</p>
+    </div>
+    <div class="card">
+      <h3>七步闭环工作流</h3>
+      <p class="mb0">01 排查暴露面 → 02 RCE 验证探测 → 03 主机与补丁核验（自动带入验证结果）→ 04 日志狩猎（自动从已验证目标获取）→ 05 生成取证报告 → 06 修复与复测 → 07 运维管理（自动连接已验证目标，含文件管理），每页数据自动衔接。</p>
+    </div>
+    <div class="card">
+      <h3>版本 + 二进制双重判定</h3>
+      <p class="mb0">RCE 验证成功后自动带入数据库版本并完成补丁区间判定；本地靶场自动核验 Oracle 二进制 profile（ELF64、SHA-256、版本、符号、补丁特征与 gadget），远程目标自动给出二进制 SHA-256 与安装路径。</p>
+    </div>
+    <div class="card">
+      <h3>本机私有、极简部署</h3>
+      <p class="mb0">界面与资源全部内嵌在 exe 中，无需 Python、Node.js 或联网；HTTP 服务仅监听 <code>127.0.0.1</code>，带随机访问令牌，关闭窗口即退出。</p>
+    </div>
+  </div>
+
+  <div class="note danger" style="margin-top:14px">
+    <span class="t">授权与合规提示</span>
+    首次启动会弹出《用户须知与授权声明》，阅读后点击「我已阅读完毕，知晓全部行为」确认一次即可；确认记录保存在程序目录 <code>consent.json</code>，之后启动与使用无需重复确认，RCE 与命令执行视为默认授权。「RCE 验证探测」与「命令执行台」会向目标发送完整利用链并以数据库进程身份执行系统命令，<strong>仅可在你拥有合法授权的目标或隔离靶场中使用</strong>。对未授权目标，请只使用「排查」「主机」「日志」等非触发功能。工具不提供后渗透 C2 管理、持久化或数据回传能力。
+  </div>
+
+  <!-- ===================== 02 QUICK ===================== -->
+  <h2 id="quick">二、快速上手</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>启动方式</h3>
+      <ol class="steps">
+        <li>双击 <code>Oracle24Shell-Go.exe</code>，程序会在本机随机选取空闲端口（默认从 18766 起）并自动打开 Edge 应用窗口或默认浏览器。</li>
+        <li><strong>首次启动确认</strong>：页面弹出《用户须知与授权声明》，阅读后点击「我已阅读完毕，知晓全部行为」即可。之后本机后续启动与使用无需重复确认（记录保存在程序目录 <code>consent.json</code>）。</li>
+        <li>窗口顶部会显示本机靶场状态标签（1521 靶场 / 8080 XDB）与主机名；底部状态栏显示当前步骤与版本。</li>
+        <li>使用期间保持黑色控制台窗口开启；<strong>关闭控制台窗口即退出工具</strong>。</li>
+      </ol>
+      <p class="small" style="margin-top:10px">命令行可选参数：</p>
+      <pre>Oracle24Shell-Go.exe                  # 自动选端口并打开界面
+Oracle24Shell-Go.exe -port 18766      # 指定端口
+Oracle24Shell-Go.exe -no-browser -port 18767   # 只起服务不开窗口
+# 可选环境变量：ORACLE24SHELL_TOKEN=自定义访问令牌</pre>
+    </div>
+    <div class="card">
+      <h3>最快的一条完整路径</h3>
+      <ol class="steps">
+        <li><strong>排查页</strong>：点击「填入本地靶场」或手动填写目标，再点「开始排查」（或直接点「本地直接检测」）。</li>
+        <li><strong>结果行</strong>：查看判定、数据库版本、入口与指纹；点「详情」查看完整 TNS/HTTP 证据，点「去验证」自动带入目标。</li>
+        <li><strong>验证页</strong>：点「去验证」自动带入目标，默认直接执行 RCE 探测（无需选择模式）。</li>
+        <li><strong>主机 / 日志页</strong>：验证成功后自动带入数据库版本、目标主机信息与本地靶场二进制核验，并自动从目标获取日志；也可手动补充本机日志目录。</li>
+        <li><strong>运维页</strong>：验证成功后自动通过 RCE 通道连接目标，可查看总览、表空间、会话、性能、参数、SQL 工作台、告警日志与文件管理。</li>
+        <li><strong>报告页</strong>：点击「生成报告并打开」，得到一份聚合全部步骤的 HTML 取证报告。</li>
+        <li><strong>修复页</strong>：点击「评估当前修复需求」，按建议做网络收敛、补丁升级与复测。</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ===================== 03 MODULES ===================== -->
+  <h2 id="modules">三、七大功能模块</h2>
+  <div class="cards">
+
+    <!-- 01 排查 -->
+    <div class="card mod">
+      <div class="mod-head"><span class="mod-no">01</span><h3>排查</h3><span class="tag">批量发现</span></div>
+      <p><strong>目标清单</strong>支持每行一个目标，接受 IP、<code>host:port</code>、<strong>URL</strong>（例如 <code>127.0.0.1:1521</code>、<code>http://127.0.0.1:8080/</code>、<code>db.example.internal</code>），单次最多 100 个。验证页同样支持直接填写 URL，会自动提取主机并走 TNS/1521。</p>
+      <ul>
+        <li><strong>探测参数</strong>：并发线程 1–32（默认 8）、超时 2–60 秒（默认 8）、XDB 服务名（默认 <code>FREEXDB</code>，其他库为 <code>&lt;数据库名&gt;XDB</code>）、是否校验 TLS 证书（内网自签建议关闭）。</li>
+        <li><strong>安全扫描内容</strong>：并发探测 TCP/1521 TNS 握手与 NA 版本指纹、XDB 无认证 <code>GET /</code>，以及正常形态的 <code>aws "A":probe</code>；不会发送畸形触发头。对裸 IP 还会探测 8080/8081/8443/5500/2100 等常见 XDB HTTP 端口。</li>
+        <li><strong>结果统计</strong>：检测目标、存在漏洞、已修复 / 通过、无法判定 / 不可达四张指标卡实时更新；结果表展示目标、判定、数据库版本、入口与指纹、耗时。</li>
+        <li><strong>目标详情</strong>：命中条目可展开完整判定依据、备注、TNS/HTTP 请求响应与指纹；并可一键「去验证」。</li>
+        <li><strong>快捷操作</strong>：「填入本地靶场」「本地直接检测」「清空」。</li>
+      </ul>
+    </div>
+
+    <!-- 02 验证 -->
+    <div class="card mod">
+      <div class="mod-head"><span class="mod-no">02</span><h3>验证</h3><span class="tag">RCE 探测</span></div>
+      <p>针对单个 TNS/1521 目标做深入验证，默认直接执行 RCE 探测，顶部横幅显示结论、目标与耗时，探测轨迹逐条展示过程步骤。</p>
+      <ul>
+        <li><strong>多服务名探测</strong>：自动依次尝试用户填写、主机名推导与内置候选（FREEXDB / XDB / ORCLXDB / PDBXDB / XEXDB / CDBXDB / XEPDB1XDB / FREEPDB1XDB / ORCLPDB1XDB），命中后用于利用链。</li>
+        <li><strong>RCE 探测</strong>：可配置验证命令（默认 <code>id</code>）、预建连接数（默认 64，最大 128）、请求间隔（默认 0.12 秒）、OOB 回调地址与是否优先本地靶场文件回显；阅读确认《用户须知》后默认授权、无需逐次勾选确认。</li>
+        <li><strong>本地 / 远程回显</strong>：<code>127.0.0.1</code> 且本地 <code>o24-lab</code> 在线时读取容器内命令输出；任意其他 IP / 域名通过内置 OOB 监听回调取回输出（目标需可访问回调地址且具备 curl/wget）。</li>
+        <li><strong>证据留存</strong>：左侧显示验证请求摘要与验证响应 / 回显全文，均可一键复制；完整展示多服务名探测与 5 步轨迹。</li>
+        <li><strong>命令执行台</strong>：仅在 RCE 探测验证成功并读取到回显后启用；输入框支持 <code>↑</code>/<code>↓</code> 翻阅历史，每条命令通过独立 TNS 触发链执行。</li>
+      </ul>
+    </div>
+
+    <!-- 03 主机 -->
+    <div class="card mod">
+      <div class="mod-head"><span class="mod-no">03</span><h3>主机</h3><span class="tag">版本与二进制</span></div>
+      <p>三块能力互相独立，可单独使用，结果会汇总到修复页与报告中。</p>
+      <ul>
+        <li><strong>核查本机环境</strong>：进入页面自动读取本机状态与靶场探测结果；RCE 验证成功后自动带入目标进程身份、主机名、ORACLE_HOME / ORACLE_BASE、数据库版本与目标二进制 SHA-256。</li>
+        <li><strong>版本 / 补丁区间判定器</strong>：验证成功后自动带入数据库版本并按 Oracle 12 月 CSPU 公告区间给出 <span class="badge bad">VULNERABLE</span> / <span class="badge ok">FIXED</span> / <span class="badge warn">NEEDS-INVENTORY</span> 等结论，无需手工填写。</li>
+        <li><strong>Oracle 二进制 profile 核验</strong>：本地靶场验证成功后自动核验；路径支持本地文件、<code>docker:&lt;容器&gt;:&lt;容器内路径&gt;</code>（本地 WSL/Docker 靶场）或 <code>/路径</code>（由 WSL 读取）。输出版本识别、文件大小、SHA-256、ELF64 校验、关键符号地址、23.26.4 补丁特征、ROP gadget 匹配数量与 .bss 信息。</li>
+      </ul>
+      <p class="small mb0">提示：核验约 555 MB 的完整 Oracle 二进制通常需要几十秒，请耐心等待。</p>
+    </div>
+
+    <!-- 04 日志 -->
+    <div class="card mod">
+      <div class="mod-head"><span class="mod-no">04</span><h3>日志</h3><span class="tag">日志狩猎</span></div>
+      <p>对日志做递归扫描，支持 <code>.log / .txt / .trc / .out / .err / .json / .jsonl / .csv</code>，可同时指定两个本地路径；RCE 验证成功后进入日志页会自动从目标主机采集告警日志与 <code>listener.log</code> 并完成规则匹配。</p>
+      <ul>
+        <li><strong>统计卡</strong>：扫描文件数、记录行数、命中条数、高危条数。</li>
+        <li><strong>结果表</strong>：时间、来源 IP、级别（high / med / low）、文件:行号、命中规则与片段，便于溯源与取证。</li>
+        <li><strong>内置规则</strong>：<code>aws</code> 空引号触发头、<code>aws</code> 空用户名凭据、<code>qmhParseAuth</code> 相关记录、后利用/OOB 行为特征（<code>/dev/tcp</code> 回连、<code>curl</code> 回传、临时落地文件）、Oracle 进程异常子命令、XDB 认证交互特征。</li>
+        <li><strong>示例日志</strong>：点击「填入示例日志」可使用随附样本快速体验完整狩猎流程。</li>
+      </ul>
+      <p class="small mb0">目标为远端时也可点击「从已验证目标自动获取」通过 RCE 通道采集（需已验证成功并具备回显）；或手动导出日志到本机再分析。</p>
+    </div>
+
+    <!-- 05 报告 -->
+    <div class="card mod">
+      <div class="mod-head"><span class="mod-no">05</span><h3>报告</h3><span class="tag">取证输出</span></div>
+      <p>把当前会话中排查、验证、主机、日志的结果聚合为一份可直接归档或分享的 HTML 报告。</p>
+      <ul>
+        <li><strong>顶部概览</strong>：排查目标数、验证结论、主机核查状态、日志命中数。</li>
+        <li><strong>报告内容</strong>：01 排查结论（目标清单、判定依据、版本指纹与入口）；02 验证记录（安全轨迹或 RCE 回显全文）；03 主机与补丁核验；04 日志命中明细、规则与来源归因；05 修复建议与官方参考链接。</li>
+        <li><strong>操作</strong>：可自定义输出目录（默认程序目录下 <code>reports\</code>），点击「生成报告并打开」自动生成并打开报告；也可用「打开输出目录」直接定位。</li>
+        <li><strong>权威情报源</strong>：页面内提供 Xint 技术分析、Oracle CSPU、ZDI-26-1268、CVE 记录、oracle24shell.com 与阿里云漏洞库链接。</li>
+      </ul>
+    </div>
+
+    <!-- 06 修复 -->
+    <div class="card mod">
+      <div class="mod-head"><span class="mod-no">06</span><h3>修复</h3><span class="tag">加固与复测</span></div>
+      <p>「评估当前修复需求」会根据排查结果与主机核验数据，汇总受影响目标、需核对补丁清单的目标、已修复与无法判定项，并给出建议顺序。当前版本提供<strong>修复评估、加固 / 补丁核验命令一键复制与复测指引</strong>，不会自动修改目标数据库或远程安装补丁。</p>
+      <ul>
+        <li><strong>网络与接口收敛（立即生效）</strong>：将 TCP/1521 限制为仅可信来源访问；不需要 XDB HTTP 时关闭 XDB HTTP/HTTPS 端口（<code>DBMS_XDB_CONFIG.SETHTTPPORT(0)</code> / <code>SETHTTPSPORT(0)</code>），并在边界阻断 <code>(PRESENTATION=HTTP)</code> 访问。内置命令可一键复制。</li>
+        <li><strong>安装官方补丁（根本修复）</strong>：附一键复制的核验命令，包括 <code>opatch lsinventory -detail</code>、<code>dba_registry_sqlpatch</code> 与 <code>v$version</code> 查询。</li>
+        <li><strong>修复后复测</strong>：重启实例后回到排查页重新检测，确认版本判定转为已修复 / 通过并复核暴露面。</li>
+        <li><strong>受影响版本与修复基线</strong>：页面内置速查表与安全通告链接。</li>
+      </ul>
+    </div>
+
+    <!-- 07 运维管理 -->
+    <div class="card mod">
+      <div class="mod-head"><span class="mod-no">07</span><h3>运维管理</h3><span class="tag">连接已有 Oracle 实例</span></div>
+      <p>参考 Adminer / phpMyAdmin / pgAdmin 等开源数据库管理产品的经典布局设计：左侧为连接信息与功能导航，右侧为仪表盘式内容区。使用数据库账号连接任意可通过 TCP 访问的 Oracle 实例（12c+ / 19c / 21c / 23ai / 26ai），支持普通用户、SYSDBA、SYSOPER 角色以及可选 SSL/TCPS。</p>
+      <ul>
+        <li><strong>实例总览</strong>：实例状态、完整数据库版本、运行时长、活跃 / 总会话、SGA / PGA 已分配内存、数据库模式、归档模式、可插拔库（PDB）状态，以及表空间使用 Top 和等待事件 Top 概览。</li>
+        <li><strong>表空间</strong>：表空间名称、类型、状态、总容量、已用 / 可用空间、文件数、自动扩展与使用率进度条（≥75% 标黄、≥90% 标红）。</li>
+        <li><strong>会话</strong>：当前用户会话（SID、SERIAL#、用户、状态、客户端、程序、SQL_ID、等待事件、持续时间、登录时间）；支持「终止会话」，需在 4 秒内二次点击确认，实际执行 <code>ALTER SYSTEM KILL SESSION ... IMMEDIATE</code>。</li>
+        <li><strong>性能</strong>：Top SQL（按累计耗时）与等待事件 Top 15（非 Idle），快速定位慢 SQL 与主要等待。</li>
+        <li><strong>参数</strong>：读取 <code>v$parameter</code>，支持按参数名 / 值 / 说明即时搜索过滤。</li>
+        <li><strong>SQL 工作台</strong>：内置常用模板（实例信息、数据库状态、用户会话、表空间、Top SQL、参数、数据文件、对象统计），支持 Ctrl+Enter 执行；<strong>默认只读</strong>（仅允许 SELECT / WITH），需显式勾选「允许写操作」才可执行 DDL/DML 并自动提交；一次仅支持一条语句，最多返回 200 行，错误信息与耗时原样展示。</li>
+        <li><strong>告警日志</strong>：读取最近 100 条数据库告警日志（<code>v$diag_alert_ext</code>），权限不足时给出明确提示。</li>
+        <li><strong>安全说明</strong>：连接与密码仅保存在工具进程内存中，不写入磁盘、不进入报告；支持同时保留多个连接并在侧栏切换，断开即关闭连接池。</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- ===================== 04 VERDICT ===================== -->
+  <h2 id="verdict">四、判定结果怎么看</h2>
+  <h3 style="margin-top:4px">排查 / 版本判定</h3>
+  <div class="table-wrap" style="margin-top:8px">
+    <table>
+      <thead><tr><th style="width:190px">判定</th><th>含义与建议</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge bad">VULNERABLE · 存在漏洞</span></td><td>入口可达且数据库版本位于受影响区间。建议立即收敛 1521/XDB 暴露面并升级 / 打补丁。</td></tr>
+        <tr><td><span class="badge ok">FIXED · 已修复 / 通过</span></td><td>版本位于修复基线。仍建议复核 1521 与 XDB HTTP 的访问控制。</td></tr>
+        <tr><td><span class="badge warn">NEEDS-INVENTORY · 需核对清单</span></td><td>命中受影响区间（典型如 21c），修复取决于是否已安装对应 CSPU，需用 opatch / dba_registry_sqlpatch 核对。</td></tr>
+        <tr><td><span class="badge muted">INCONCLUSIVE · 无法判定</span></td><td>发现入口或端口可达，但未取得可判定版本（服务名不匹配、shared_servers 未启用、非 Oracle XDB 或服务瞬态未就绪等），建议换用正确服务名或进一步核验。</td></tr>
+        <tr><td><span class="badge muted">UNREACHABLE · 不可达</span></td><td>端口不可达或未发现 Oracle XDB 入口。若刚执行过 RCE，请等待靶场容器重启完成后再测。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin-top:18px">验证结论</h3>
+  <div class="table-wrap" style="margin-top:8px">
+    <table>
+      <thead><tr><th style="width:250px">结论</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge bad">RCE_CONFIRMED</span></td><td>RCE 探测命中并读取到命令输出与退出码（本地靶场文件回显或远程 OOB 回调回显），命令台随即可用。</td></tr>
+        <tr><td><span class="badge warn">RCE_SENT_UNVERIFIED</span></td><td>利用链已发送但未读取到回显（回调地址不可达、目标缺少 curl/wget 或回显超时），需检查网络与回调配置。</td></tr>
+        <tr><td><span class="badge muted">RCE_FAILED</span></td><td>利用链未能完成发送（连接准备失败、目标不可达或命令参数异常），详情见摘要与轨迹。</td></tr>
+        <tr><td><span class="badge ok">FIXED / 安全</span></td><td>排查判定目标处于修复版本或关键路径不可达 / 未识别为 XDB。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===================== 05 LAB ===================== -->
+  <h2 id="lab">五、本地靶场回显（o24-lab）</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>需要什么</h3>
+      <ul>
+        <li>本机 WSL 内可用的 Docker，且存在名为 <code>o24-lab</code> 的 Oracle 靶场容器（Oracle Free 23.26.3 等易受影响构建）。</li>
+        <li>本机 WSL 内可用 <code>python3</code>：Windows 经 WSL 本地转发预建多条连接时容易在转发层被中止，因此本地 <code>127.0.0.1</code> 靶场触发会自动在 WSL 内执行等价触发脚本；远程目标仍使用原生 Go 触发。</li>
+        <li>容器端口映射到本机 <code>127.0.0.1:1521</code>（XDB HTTP 8080 可选）。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>界面如何反馈</h3>
+      <ul>
+        <li>顶部「1521 靶场」「8080 XDB」标签实时显示本地靶场端口状态。</li>
+        <li>RCE 验证成功后自动预采集主机与日志；进入运维页自动通过 RCE 通道连接已验证目标。</li>
+        <li>任意 IP / 域名目标通过本机 OOB 监听（默认 <code>0.0.0.0:18768</code>，被占用自动顺延）回调取回输出；目标需可访问回调地址并具备 <code>curl</code> 或 <code>wget</code>。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note warn" style="margin-top:12px">
+    <span class="t">重要提示：RCE 成功后靶场容器会重启约 1 分钟</span>
+    利用链会让 Oracle 进程被 <code>/bin/sh</code> 替换并退出，<code>o24-lab</code> 容器随之停止并由 Docker 重启。期间 TCP/1521 会拒绝连接，排查页可能显示目标「不可达」——这是靶场正在恢复，不是检测工具故障。等待约 1 分钟、顶部「1521 靶场」恢复后再重新扫描即可。<br>
+    若在容器刚恢复时偶发握手失败，工具已内置自动重试；仍失败时请稍后再试。
+  </div>
+
+  <!-- ===================== 06 REPAIR ===================== -->
+  <h2 id="repair">六、修复基线速查（Oracle 2026 年 12 月 CSPU）</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:190px">分支</th><th style="width:220px">受影响版本</th><th>修复方式</th></tr></thead>
+      <tbody>
+        <tr><td><strong>23ai / 26ai Free</strong></td><td>23.4.0 – 23.26.3</td><td>升级 23.26.4+ 并安装 12 月 CSPU</td></tr>
+        <tr><td><strong>19c</strong></td><td>19.3 – 19.32</td><td>升级 19.33+ 或安装 12 月 CSPU（CPU465）</td></tr>
+        <tr><td><strong>21c</strong></td><td>21.3 – 21.24</td><td>仅随 12 月 CSPU（MOS Doc ID CPU465），需核对 opatch 与 <code>dba_registry_sqlpatch</code> 清单</td></tr>
+        <tr><td><strong>9.2 / 10.2 等旧版</strong></td><td>不在支持范围，未修复</td><td>隔离 / 下线，严格限制 1521 与 8080 访问</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note" style="margin-top:12px">
+    <span class="t">修复优先级建议</span>
+    ① 先做网络收敛（限制 TCP/1521 仅可信来源；不需要 XDB HTTP 时关闭 8080/HTTPS 端口）→ ② 安装官方补丁（根本修复）→ ③ 核对 <code>opatch lsinventory</code> 与 <code>dba_registry_sqlpatch</code> → ④ 重启实例后在排查页复测。
+  </div>
+
+  <!-- ===================== 07 FAQ ===================== -->
+  <h2 id="faq">七、常见问题</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>刚做完 RCE 验证或命令执行，扫描全部显示不可达？</h3>
+      <p class="mb0">这是本地靶场容器正在重启，等待约 1 分钟后重新扫描即可。可在顶部查看「1521 靶场」标签是否恢复。</p>
+    </div>
+    <div class="card">
+      <h3>为什么第一次启动要确认《用户须知》？之后还要确认吗？</h3>
+      <p class="mb0">首次启动会弹出《用户须知与授权声明》，阅读后点击「我已阅读完毕，知晓全部行为」即可。确认记录保存在程序目录 <code>consent.json</code>，后续启动与使用无需重复确认，RCE 与命令执行默认授权。如需重置，删除 <code>consent.json</code> 后重新启动即可。</p>
+    </div>
+    <div class="card">
+      <h3>支持 URL 和 HTTPS 目标吗？</h3>
+      <p class="mb0">支持。排查页目标清单可直接填 <code>http://host:8080/</code>、<code>https://host/</code> 等 URL，既探测该 URL 的 XDB HTTP(S)，也会同时探测主机 1521 的 TNS/NA 版本指纹；裸 IP 探测也会尝试 8443 / 5500 等 HTTPS 端口。验证页填 URL 会自动提取主机并按 TNS 1521 验证。「校验 TLS 证书」开关默认关闭，适用于内网自签证书；开启后使用系统信任链严格校验。运维管理连接 Oracle 时也可勾选 SSL / TCPS 加密。</p>
+    </div>
+    <div class="card">
+      <h3>运维管理可以做什么？密码安全吗？</h3>
+      <p class="mb0">RCE 验证成功后进入运维页会自动通过 RCE 通道连接已验证目标（无需数据库密码）；也可切换为数据库账号连接（go-ora）。连接后可查看实例总览、表空间、会话、Top SQL / 等待事件、参数、告警日志、文件管理（列出目录 / 读取文件 / 下载内容），并可在 SQL 工作台执行单条 SQL、终止指定会话。连接密码仅保存在本机工具进程内存中，不落盘、不写入报告。</p>
+    </div>
+    <div class="card">
+      <h3>支持自动修复吗？</h3>
+      <p class="mb0">当前提供修复需求评估、加固与补丁核验命令一键复制、修复后复测指引，不自动登录目标执行补丁或改配置；实际升级 / 打补丁需由 DBA 按官方 CSPU 指引实施。</p>
+    </div>
+    <div class="card">
+      <h3>支持后渗透 C2 管理吗？</h3>
+      <p class="mb0">不支持，也不会提供。本工具定位是检测验证与取证，不包含 C2 服务端、会话管理、持久化、横向移动、批量远控或数据外传能力；命令执行台仅在 RCE 探测验证成功并取得回显后启用，且仅针对当前已验证目标逐条命令回显。</p>
+    </div>
+    <div class="card">
+      <h3>为什么扫描显示「无法判定」而不是「存在漏洞」？</h3>
+      <p class="mb0">常见原因是 XDB 服务名填错（非 Free 库通常为 <code>&lt;数据库名&gt;XDB</code>）、监听器未启用共享服务 / XDB 路径，或数据库刚重启尚未就绪。工具会对端口可达但路径未就绪的情况自动重试两次。</p>
+    </div>
+    <div class="card">
+      <h3>二进制核验为什么要几十秒？</h3>
+      <p class="mb0">Oracle 主程序约 555 MB，工具需要完整读取并计算 SHA-256、解析符号与扫描 gadget 特征，通常需要 40–50 秒，属正常耗时。</p>
+    </div>
+    <div class="card">
+      <h3>工具需要联网或安装依赖吗？</h3>
+      <p class="mb0">不需要。界面、样式、脚本全部内嵌在单文件 exe 中；仅本地靶场 RCE 回显会调用本机 WSL / Docker，远程目标回显使用内置 OOB 回调监听（目标需能访问本机回调地址），其余功能完全离线可用。</p>
+    </div>
+    <div class="card">
+      <h3>为什么日志分析还要支持自动从目标获取？</h3>
+      <p class="mb0">RCE 验证成功后，日志页会自动通过已验证目标采集告警日志与 <code>listener.log</code>；也可手动指定本机日志目录递归扫描，或把远端日志导出到本机后分析。</p>
+    </div>
+  </div>
+
+  <!-- ===================== 08 ABOUT ===================== -->
+  <h2 id="about">八、文件与实测摘要</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>交付内容</h3>
+      <dl class="kv">
+        <dt>可执行文件</dt><dd><code>Oracle24Shell-Go.exe</code>（单文件，约 25.6 MB，已内嵌纯 Go Oracle 驱动）</dd>
+        <dt>界面资源</dt><dd><code>ui\index.html</code>、<code>ui\app.css</code>、<code>ui\app.js</code>（构建时内嵌）</dd>
+        <dt>运维模块</dt><dd><code>ops.go</code> + <code>github.com/sijms/go-ora/v2</code>（纯 Go Oracle 连接，无需 Oracle 客户端）</dd>
+        <dt>示例日志</dt><dd><code>samples\sample-xdb.log</code></dd>
+        <dt>确认记录</dt><dd>首次确认后生成 <code>consent.json</code>（本机持久化，后续免确认）</dd>
+        <dt>取证报告</dt><dd>默认输出到程序目录下 <code>reports\</code>（HTML）</dd>
+        <dt>版本</dt><dd>v4.0.0（Go）· CVE-2026-127507</dd>
+      </dl>
+      <pre>SHA-256 (Oracle24Shell-Go.exe)
+57B9773DB07E5C1DF2501638744F801C9E0D4415FE3027B88B7CFFCD02C0C7E6</pre>
+    </div>
+    <div class="card">
+      <h3>已实测通过的项目</h3>
+      <ul>
+        <li>页面加载、六页切换与「本地直接检测」前端联动，无脚本错误；URL 目标在排查页与验证页均可识别。</li>
+        <li>首次启动用户须知弹层显示、点击「我已阅读完毕，知晓全部行为」确认、弹层关闭与 <code>consent.json</code> 本地持久化；重启后免确认。</li>
+        <li>未确认时 RCE / 命令执行接口返回 403，确认后无需传 <code>authorized</code> 默认放行。</li>
+        <li>HTTPS 探测：关闭证书校验时可识别自签 HTTPS 站点的 XDB 指纹（HTTP 401 / Server: Oracle XML DB），开启校验时拒绝自签证书。</li>
+        <li>运维管理：已实测连接本地 Oracle 23.26.3 实例，成功加载总览、表空间、会话、Top SQL / 等待事件、566 项参数与 100 条告警日志；SQL 工作台查询 / 写模式 / 只读拦截 / 多语句拦截正常；终止指定会话成功。</li>
+        <li>TNS/NA 版本指纹识别：<code>23.26.3.0.0</code>；三目标扫描均判定 <code>VULNERABLE</code>。</li>
+        <li>多服务名探测：本地靶场命中 <code>FREEXDB</code>，9 个候选展示于轨迹 0/5。</li>
+        <li>二进制核验：版本识别、SHA-256、ELF64、符号与 gadget 检查正常。</li>
+        <li>日志狩猎：样本 10 行命中 7 条（高危 5 / 中危 1 / 低危 1）。</li>
+        <li>RCE 验证：<code>RCE_CONFIRMED</code>，64/64 连接成功，退出码 0，回显 <code>uid=54321(oracle)</code>；本地文件回显与远程 OOB 回调回显均已实测。</li>
+        <li>自动衔接：验证成功后主机页自动带入版本 / 补丁判定与目标环境，日志页自动采集目标日志，运维页自动连接并执行总览 / 文件管理，命令台仅在 RCE 验证回显后启用。</li>
+        <li>命令执行台：确认后默认授权可继续执行命令并回显；报告聚合全部步骤并可打开。</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>Oracle24Shell 检测验证台 v4.0.0（Go） · 功能介绍与使用指南</span>
+    <span>仅绑定 127.0.0.1 · 结果不落盘 · 首次启动确认用户须知后默认授权</span>
+  </footer>
+
+</div>
+</body>
+</html>

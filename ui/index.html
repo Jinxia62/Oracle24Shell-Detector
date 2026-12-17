@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="token" content="__TOKEN__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Oracle24Shell 检测验证台</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<a class="skip-link" href="#pageTitle">跳到主内容</a>
+<div class="app">
+
+  <header class="bar">
+    <div class="brand" title="Oracle24Shell 检测验证台">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6 4.2 6v6.1c0 4.6 3.3 8.3 7.8 9.3 4.5-1 7.8-4.7 7.8-9.3V6L12 2.6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.7 12.1l2.5 2.5 4.2-4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-txt">
+        <div class="brand-name">ORACLE24SHELL</div>
+        <div class="brand-prod">Oracle24Shell 检测验证台</div>
+      </div>
+    </div>
+    <nav id="nav" class="steps" aria-label="工作台导航">
+      <span class="nav-group">安全核验工作流</span>
+      <button class="step active" data-page="scan" aria-current="page"><span class="no">01</span><span class="lb">资产排查</span></button>
+      <button class="step" data-page="host"><span class="no">02</span><span class="lb">证据核验</span></button>
+      <button class="step" data-page="logs"><span class="no">03</span><span class="lb">日志分析</span></button>
+      <button class="step" data-page="report"><span class="no">04</span><span class="lb">取证报告</span></button>
+      <button class="step" data-page="repair"><span class="no">05</span><span class="lb">修复复测</span></button>
+      <span class="nav-group separated">独立操作 · 不自动执行</span>
+      <button class="step risk-nav" data-page="verify"><span class="no">!</span><span class="lb">高风险验证</span></button>
+      <button class="step" data-page="ops"><span class="no">⌘</span><span class="lb">运维管理</span></button>
+    </nav>
+    <div class="bar-right">
+      <div class="lab-chips" id="labChips"></div>
+      <div class="host-chip"><span class="dot"></span><span id="hostName">本机信息待读取</span></div>
+      <div class="design-controls" role="group" aria-label="视觉方向切换，待用户选择">
+        <span class="hint">视觉方向 · 待选择</span>
+        <button data-design="light" aria-pressed="true">浅色专业 · 推荐</button>
+        <button data-design="dark" aria-pressed="false">深色安全</button>
+        <button data-design="guided" aria-pressed="false">简洁引导</button>
+      </div>
+      <p class="sidebar-note">安全核验优先<br>页面切换不执行任务</p>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="context-strip" aria-label="当前目标与证据状态">
+      <div><span class="context-key">当前目标</span><strong id="currentTarget">未选择目标</strong></div>
+      <div><span class="context-key">证据状态</span><span id="evidenceState">尚无排查证据</span></div>
+      <span class="safety-label">安全核验优先 · 显式操作才请求</span>
+    </div>
+    <div class="page-head">
+      <h1 id="pageTitle" tabindex="-1">资产排查</h1>
+      <span class="tag tag-brand">CVE-2026-127507</span>
+      <p id="pageSub" class="sub">批量识别 Oracle 数据库 XDB 暴露面：默认安全探测 TCP/1521 TNS 与 XDB HTTP，不发送触发型 Authorization</p>
+    </div>
+
+    <nav class="workflow" aria-label="五步安全核验进度">
+      <button data-flow="scan" class="active" aria-current="step"><span class="flow-no">01</span><span>资产排查<small class="flow-state">待排查</small></span></button>
+      <button data-flow="host"><span class="flow-no">02</span><span>证据核验<small class="flow-state">待核验</small></span></button>
+      <button data-flow="logs"><span class="flow-no">03</span><span>日志分析<small class="flow-state">待分析</small></span></button>
+      <button data-flow="report"><span class="flow-no">04</span><span>取证报告<small class="flow-state">待生成</small></span></button>
+      <button data-flow="repair"><span class="flow-no">05</span><span>修复复测<small class="flow-state">待评估 / 复测</small></span></button>
+    </nav>
+    <div class="workspace">
+    <div class="stage">
+
+      <!-- ============ 01 排查 ============ -->
+      <section class="page active" id="page-scan">
+        <div class="grid-2">
+          <div class="card form-col">
+            <div class="card-head">
+              <h2>目标清单</h2>
+              <span class="hint">每行一个，支持 IP、host:port、http(s):// URL</span>
+            </div>
+            <textarea id="targets" class="input mono" spellcheck="false" placeholder="127.0.0.1:1521&#10;http://127.0.0.1:8080/&#10;db.example.internal&#10;http://192.0.2.10:8080"></textarea>
+            <div class="row gap">
+              <button class="btn btn-ghost sm" id="btnLabTargets">填入本地靶场</button>
+              <button class="btn btn-ghost sm" id="btnLocalScan">本地直接检测</button>
+              <button class="btn btn-ghost sm" id="btnClearTargets">清空</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>探测参数</h2></div>
+            <div class="field">
+              <label>并发线程</label>
+              <input id="workers" class="input" type="number" value="8" min="1" max="32">
+            </div>
+            <div class="field">
+              <label>超时（秒）</label>
+              <input id="timeout" class="input" type="number" value="8" min="2" max="60" step="1">
+            </div>
+            <div class="field">
+              <label>XDB 服务名</label>
+              <input id="service" class="input mono" value="FREEXDB" placeholder="FREEXDB">
+              <span class="hint">Oracle Free 默认为 FREEXDB；其他库为 &lt;数据库名&gt;XDB</span>
+            </div>
+            <div class="field switch-field">
+              <div>
+                <label>校验 TLS 证书</label>
+                <span class="hint">内网自签证书站点建议关闭</span>
+              </div>
+              <button class="switch" id="swVerify" role="switch" aria-checked="false"></button>
+            </div>
+            <p class="hint" style="margin:2px 0 10px">安全扫描：仅 TNS 握手、NA 版本指纹、无认证 GET 与正常形态 <code>aws "A":probe</code>，不会发送畸形触发头。</p>
+            <button class="btn btn-primary block" id="btnScan">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              开始排查
+            </button>
+          </div>
+        </div>
+
+        <div class="stats" id="scanStats">
+          <div class="stat"><div class="stat-k">已输入条目</div><div class="stat-v" data-k="entered">0</div></div>
+          <div class="stat"><div class="stat-k">不同目标主机（非资产数）</div><div class="stat-v" data-k="hosts">0</div></div>
+          <div class="stat"><div class="stat-k">返回条目</div><div class="stat-v" data-k="total">0</div></div>
+          <div class="stat danger"><div class="stat-k">版本受影响（待核验）</div><div class="stat-v" data-k="vuln">0</div></div>
+          <div class="stat safe"><div class="stat-k">版本达到修复基线（待核验）</div><div class="stat-v" data-k="fixed">0</div></div>
+          <div class="stat warn"><div class="stat-k">无法判定 / 不可达</div><div class="stat-v" data-k="inc">0</div></div>
+        </div>
+
+        <div class="card flush">
+          <div class="table-wrap">
+            <table class="table" id="scanTable">
+              <thead><tr>
+                <th style="width:23%">目标</th><th style="width:15%">判定</th>
+                <th style="width:13%">数据库版本</th><th style="width:24%">入口与指纹</th>
+                <th style="width:9%">耗时</th><th style="width:16%">操作</th>
+              </tr></thead>
+              <tbody id="scanBody">
+                <tr class="empty-row"><td colspan="6">还没有结果，填入目标后点「开始排查」</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="progress-bar"><i id="scanBar"></i></div>
+        </div>
+
+        <div class="card" id="scanDetailCard" hidden>
+          <div class="card-head"><h2>目标详情</h2><span class="hint" id="scanDetailTitle"></span></div>
+          <div class="kv-grid" id="scanDetailBody"></div>
+        </div>
+      </section>
+
+      <!-- ============ 02 验证 ============ -->
+      <section class="page" id="page-verify">
+        <div class="banner" id="pocBanner">
+          <div class="banner-ico">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="banner-body">
+            <div class="banner-t">尚未验证</div>
+            <div class="banner-s">安全核验优先。此独立入口可能执行命令、中断数据库；每次发送均需确认目标和风险，成功后不自动采集日志。</div>
+          </div>
+          <div class="banner-meta" id="pocMeta"></div>
+        </div>
+
+        <div class="grid-2 reverse">
+          <div class="card form-col">
+            <div class="card-head"><h2>验证配置</h2></div>
+            <div class="field">
+              <label>目标（TNS 1521）</label>
+              <input id="pocTarget" class="input mono" placeholder="127.0.0.1:1521" value="127.0.0.1:1521">
+              <span class="hint">支持 host、host:port 或 URL；默认端口 1521，走 Oracle Net <code>(PRESENTATION=HTTP)</code></span>
+            </div>
+            <div class="field">
+              <label>XDB 服务名（多个用逗号分隔）</label>
+              <input id="pocService" class="input mono" value="FREEXDB">
+              <span class="hint">自动依次探测多个候选服务名（内置 FREEXDB / XDB / ORCLXDB 等），命中后用于利用链</span>
+            </div>
+            <div class="field">
+              <label>验证命令</label>
+              <input id="pocCmd" class="input mono" value="id" placeholder="id">
+              <span class="hint">命令以目标 Oracle 进程身份执行；本地靶场可直接读文件，远程目标通过 OOB 回调取回输出。阅读须知不代替授权；每次请求单独确认。</span>
+            </div>
+            <div class="grid-2 tight">
+              <div class="field">
+                <label>预建连接数</label>
+                <input id="pocConns" class="input" type="number" value="64" min="1" max="128">
+              </div>
+              <div class="field">
+                <label>请求间隔（秒）</label>
+                <input id="pocDelay" class="input" type="number" value="0.12" min="0.01" max="1.5" step="0.01">
+              </div>
+            </div>
+            <div class="field">
+              <label>OOB 回调地址（远程目标必填）</label>
+              <input id="pocCallback" class="input mono" placeholder="http://192.168.1.10:18768">
+              <span class="hint" id="oobHint">等待服务端 OOB 配置；不代表监听已启动。授权验证时按需启动，远程目标须能访问回调地址。</span>
+            </div>
+            <label class="checkline">
+              <input type="checkbox" id="rceAutoRead" checked>
+              <span>优先使用本地靶场文件回显（仅 127.0.0.1 且 o24-lab 在线）；关闭则强制走 OOB 回调</span>
+            </label>
+            <div class="field" id="authField">
+              <div class="checkline consent-line">
+                <span class="pill down" id="consentPill">未确认</span>
+                <span id="consentStatus">尚未阅读用户须知；每次高风险请求均需重新确认目标和风险</span>
+              </div>
+            </div>
+            <button class="btn btn-primary block" id="btnPoc">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              确认目标与风险后发送
+            </button>
+          </div>
+
+          <div class="card flush trace-card">
+            <div class="card-head pad"><h2>探测轨迹</h2><span class="hint" id="pocCounter">未开始</span></div>
+            <div class="trace" id="pocTrace">
+              <div class="trace-empty">RCE 探测将依次展示多服务名探测、TNS 预建连接、利用链发送、命令回显等步骤</div>
+            </div>
+            <div class="trace-foot">
+              <span>多服务名探测 → TNS 握手 → 触发利用链 → 本地 / OOB 回显</span>
+              <span id="traceFootRight">高风险 · 逐次确认</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card flush">
+            <div class="card-head pad">
+              <h2>验证请求摘要</h2>
+              <button class="icon-btn" data-copy="reqText" title="复制">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" stroke-width="1.7"/></svg>
+              </button>
+            </div>
+            <pre class="code" id="reqText">等待验证…</pre>
+          </div>
+          <div class="card flush">
+            <div class="card-head pad">
+              <h2>验证响应 / 回显</h2>
+              <button class="icon-btn" data-copy="respText" title="复制">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" stroke-width="1.7"/></svg>
+              </button>
+            </div>
+            <pre class="code" id="respText">等待验证…</pre>
+          </div>
+        </div>
+
+        <div class="card flush console-card" id="consoleCard">
+          <div class="card-head pad">
+            <h2>命令执行台</h2>
+            <span class="pill down" id="consoleBadge">未就绪</span>
+            <span class="hint" id="consoleState">需先完成 RCE 探测验证并成功读取回显后才能启用命令执行台</span>
+          </div>
+          <div class="console" id="consoleOut">
+            <div class="console-empty">RCE 探测命中并成功回显后，这里可向同一目标提交任意命令并原样回显（支持本地靶场 / OOB 回调，每条命令独立触发利用链）</div>
+          </div>
+          <div class="console-input">
+            <span class="ps">#</span>
+            <input id="cmdInput" class="input mono" spellcheck="false" placeholder="输入任意命令，回车执行（↑ ↓ 翻历史）" disabled>
+            <button class="btn sm btn-primary" id="btnRun" disabled>执行</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 03 主机 ============ -->
+      <section class="page" id="page-host">
+        <div class="banner" id="hostBanner">
+          <div class="banner-ico">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="4" width="19" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 21h8M12 18v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="banner-body">
+            <div class="banner-t">尚未核查</div>
+            <div class="banner-s">读取本机环境、版本区间与 Oracle 二进制补丁特征</div>
+          </div>
+          <button class="btn btn-primary" id="btnHost">核查本机环境</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>版本 / 补丁区间判定器</h2><span class="hint">按 Oracle 12 月 CSPU 公告区间</span></div>
+            <div class="field">
+              <label>数据库版本号</label>
+              <input id="assessVer" class="input mono" placeholder="手动输入，或选择排查结果带入已有版本">
+            </div>
+            <div class="row gap">
+              <button class="btn btn-primary sm" id="btnAssess">判定版本</button>
+              <span class="hint">仅使用已有版本；点击判定才请求，不执行 RCE</span>
+            </div>
+            <div id="assessResult" style="margin-top:12px"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Oracle 二进制 profile 核验</h2><span class="hint">ELF64 符号 / 补丁特征 / gadget</span></div>
+            <div class="field">
+              <label>Oracle 二进制路径（本地复制或容器路径）</label>
+              <input id="binPath" class="input mono" placeholder="手动填写服务端本机路径或容器路径">
+              <span class="hint">支持本地路径、<code>docker:&lt;容器&gt;:&lt;容器内路径&gt;</code>（本地 WSL/Docker 靶场），或 <code>/路径</code> 由 WSL 读取；远程目标在 RCE 回显中自动给出二进制 SHA-256</span>
+            </div>
+            <div class="row gap">
+              <button class="btn btn-primary sm" id="btnBinary">核验构建</button>
+              <span class="hint">点击才读取二进制；路径由服务端本机 / 容器读取</span>
+            </div>
+            <div id="binResult" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <div class="kv-grid" id="hostKv"></div>
+
+        <div class="card flush">
+          <div class="card-head pad"><h2>核查明细</h2><span class="hint" id="hostHint">点击「核查本机环境」读取本机状态</span></div>
+          <div class="table-wrap">
+            <table class="table" id="hostTable">
+              <thead><tr><th style="width:20%">项目</th><th style="width:26%">结果</th><th>说明</th></tr></thead>
+              <tbody id="hostBody"><tr class="empty-row"><td colspan="3">点击「核查本机环境」读取本机状态</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 04 日志 ============ -->
+      <section class="page" id="page-logs">
+        <div class="card">
+          <div class="card-head">
+            <h2>日志目录</h2>
+            <span class="hint">手动指定服务端本机日志目录或文件；目标日志采集是独立高风险操作，确认后才发请求。样例明确标记，不计取证统计。</span>
+          </div>
+          <div class="grid-2 tight">
+            <div class="field">
+              <label>主日志目录 / 文件</label>
+              <input id="logDir1" class="input mono" placeholder="例如 C:\logs 或 /var/log/oracle">
+            </div>
+            <div class="field">
+              <label>第二目录 / 文件（可选）</label>
+              <input id="logDir2" class="input mono" placeholder="listener.log / audit 目录">
+            </div>
+          </div>
+          <div class="row gap">
+            <button class="btn btn-primary" id="btnLogs">开始狩猎</button>
+            <button class="btn btn-danger sm" id="btnLogsAuto" disabled title="不可用：需先阅读须知并取得目标回显" aria-describedby="logSourceNote">确认后从已验证目标采集</button>
+            <button class="btn btn-ghost sm" id="btnSampleLogs">填入示例日志</button>
+          </div>
+          <p class="hint" style="margin-bottom:0">匹配 <code>Authorization: aws ":...</code> 触发头、qmhParseAuth 记录、/dev/tcp 回连、curl 回传与 Oracle 异常子命令等特征。若目标在远端，请先导出相关日志到本机再分析。</p>
+        </div>
+
+        <p class="source-note" id="logSourceNote" role="status">尚无分析记录。真实日志与演示样例分开标记，不计为资产。</p>
+        <div class="stats" id="logStats">
+          <div class="stat"><div class="stat-k">文件</div><div class="stat-v" data-k="files">0</div></div>
+          <div class="stat"><div class="stat-k">记录</div><div class="stat-v" data-k="lines">0</div></div>
+          <div class="stat danger"><div class="stat-k">命中</div><div class="stat-v" data-k="hits">0</div></div>
+          <div class="stat warn"><div class="stat-k">高危</div><div class="stat-v" data-k="high">0</div></div>
+        </div>
+
+        <div class="card flush">
+          <div class="table-wrap tall">
+            <table class="table" id="logTable">
+              <thead><tr>
+                <th style="width:13%">时间</th><th style="width:11%">来源 IP</th>
+                <th style="width:7%">级别</th><th style="width:19%">文件:行</th>
+                <th style="width:17%">命中规则</th><th>片段</th>
+              </tr></thead>
+              <tbody id="logBody"><tr class="empty-row"><td colspan="6">还没有日志分析结果</td></tr></tbody>
+            </table>
+          </div>
+          <div class="progress-bar"><i id="logBar"></i></div>
+        </div>
+      </section>
+
+      <!-- ============ 05 报告 ============ -->
+      <section class="page" id="page-report">
+        <div class="stats" id="reportStats">
+          <div class="stat"><div class="stat-k">排查返回条目（非资产数）</div><div class="stat-v" data-k="scan">0</div></div>
+          <div class="stat"><div class="stat-k">验证结论</div><div class="stat-v sm" data-k="poc">未验证</div></div>
+          <div class="stat"><div class="stat-k">主机核查</div><div class="stat-v sm" data-k="host">未执行</div></div>
+          <div class="stat"><div class="stat-k">日志命中</div><div class="stat-v" data-k="logs">0</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>生成取证报告</h2></div>
+            <div class="field">
+              <label>输出目录</label>
+              <input id="outDir" class="input mono" value="">
+            </div>
+            <ul class="report-list">
+              <li><span>01</span>排查结论：目标清单、判定依据、TNS 版本指纹与入口</li>
+              <li><span>02</span>验证记录：RCE 探测轨迹与命令回显全文</li>
+              <li><span>03</span>主机与补丁核验：版本区间、二进制补丁特征与 gadget 匹配</li>
+              <li><span>04</span>日志命中明细、命中规则与来源归因</li>
+              <li><span>05</span>修复建议与官方参考链接</li>
+            </ul>
+            <div class="row gap">
+              <button class="btn btn-primary" id="btnReport">生成报告并打开</button>
+              <button class="btn btn-ghost" id="btnOpenDir">打开输出目录</button>
+            </div>
+            <div class="report-done" id="reportDone" hidden>
+              <span class="dot ok"></span><span id="reportPath"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>权威情报源</h2></div>
+            <ul class="links">
+              <li><a href="https://xint.io/blog/oracle24shell-remote-code-execution" target="_blank">Xint 技术分析</a><span>根因与演示视频</span></li>
+              <li><a href="https://www.oracle.com/security-alerts/cspudec2026.html" target="_blank">Oracle 2026 年 12 月 CSPU</a><span>官方补丁与修复矩阵</span></li>
+              <li><a href="https://www.zerodayinitiative.com/advisories/ZDI-26-1268/" target="_blank">ZDI-26-1268</a><span>漏洞通告</span></li>
+              <li><a href="https://www.cve.org/CVERecord?id=CVE-2026-127507" target="_blank">CVE-2026-127507</a><span>CVE 记录</span></li>
+              <li><a href="https://www.oracle24shell.com/" target="_blank">oracle24shell.com</a><span>官方说明与 FAQ</span></li>
+              <li><a href="https://avd.aliyun.com/vuln/AVD-2026-127507" target="_blank">阿里云漏洞库 AVD-2026-127507</a><span>国内漏洞情报与缓解建议</span></li>
+            </ul>
+            <p class="hint">上述链接与修复区间沿用项目既有资料，本轮未逐条联网核验；请以官方 CSPU 公告和 opatch 清单为准。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 06 修复 ============ -->
+      <section class="page" id="page-repair">
+        <div class="banner" id="repairBanner">
+          <div class="banner-ico">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.8 2.8-2.4-.6-.6-2.4 2.8-2.8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="banner-body">
+            <div class="banner-t">修复与加固中心</div>
+            <div class="banner-s">网络收敛（立即生效） + 官方补丁（根本修复） + 复测验证</div>
+          </div>
+          <button class="btn btn-primary" id="btnRepairDetect">评估当前修复需求</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>当前判定与修复需求</h2>
+              <span class="hint" id="repairDetectHint">点击「评估当前修复需求」</span>
+            </div>
+            <div id="repairDetectBody">
+              <div class="empty-tip">尚未评估。完成「排查」或「主机」核验后点击上方按钮，汇总受影响目标与修复动作。</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>修复 / 加固操作</h2></div>
+            <div class="repair-actions">
+              <div class="repair-action">
+                <div class="repair-action-head">
+                  <span class="repair-ico cfg">
+                    <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </span>
+                  <div>
+                    <div class="repair-action-title">网络与接口收敛（立即生效）</div>
+                    <div class="repair-action-desc">限制 TCP/1521 仅可信客户端；不需要 XDB HTTP 时阻断 (PRESENTATION=HTTP) 并关闭 XDB HTTP/HTTPS 端口</div>
+                  </div>
+                </div>
+                <button class="btn btn-ghost sm" id="btnCopyNet">复制命令</button>
+              </div>
+
+              <div class="repair-action">
+                <div class="repair-action-head">
+                  <span class="repair-ico patch">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+                  </span>
+                  <div>
+                    <div class="repair-action-title">安装官方补丁（根本修复）</div>
+                    <div class="repair-action-desc">23ai/Free 升至 23.26.4+；19c 升至 19.33+；21c 安装 2026 年 12 月 CSPU（CPU465），并用 opatch/dba_registry_sqlpatch 核对</div>
+                  </div>
+                </div>
+                <button class="btn btn-primary sm" id="btnCopyPatch">复制核验命令</button>
+              </div>
+
+              <div class="repair-action">
+                <div class="repair-action-head">
+                  <span class="repair-ico all">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                  <div>
+                    <div class="repair-action-title">修复后复测</div>
+                    <div class="repair-action-desc">重启实例后回到「排查」重新检测，核对版本达到修复基线（待核验），复核补丁清单、监听器与业务恢复；不能仅据版本关闭问题</div>
+                  </div>
+                </div>
+                <button class="btn btn-ghost sm" id="btnGoScan">去排查页复测</button>
+              </div>
+            </div>
+
+            <div class="repair-log" id="repairLog">
+              <div class="empty-tip">修复指引与复测结果将在此显示</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card flush">
+            <div class="card-head pad">
+              <h2>受影响版本与修复基线</h2>
+              <span class="hint">Oracle 2026 年 12 月 CSPU</span>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>分支</th><th>受影响版本</th><th>修复方式</th></tr></thead>
+                <tbody>
+                  <tr><td>23ai / 26ai Free</td><td>23.4.0 – 23.26.3</td><td>升级 23.26.4+ 并安装 12 月 CSPU</td></tr>
+                  <tr><td>19c</td><td>19.3 – 19.32</td><td>升级 19.33+ 或安装 12 月 CSPU（CPU465）</td></tr>
+                  <tr><td>21c</td><td>21.3 – 21.24</td><td>仅随 12 月 CSPU（MOS Doc ID CPU465），需核对 opatch 清单</td></tr>
+                  <tr><td>9.2 / 10.2 等旧版</td><td>不在支持范围，未修复</td><td>隔离/下线，限制 1521 与 8080 访问</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card flush">
+            <div class="card-head pad"><h2>安全通告与修复指引</h2></div>
+            <ul class="links">
+              <li><a href="https://www.oracle.com/security-alerts/cspudec2026.html" target="_blank">Oracle CSPU December 2026</a><span>官方补丁公告</span></li>
+              <li><a href="https://xint.io/blog/oracle24shell-remote-code-execution" target="_blank">Xint — Oracle24Shell 技术分析</a><span>根因、缓解与检测建议</span></li>
+              <li><a href="https://www.zerodayinitiative.com/advisories/ZDI-26-1268/" target="_blank">ZDI-26-1268</a><span>漏洞通告与时间线</span></li>
+              <li><a href="https://www.oracle24shell.com/" target="_blank">oracle24shell.com</a><span>官方 FAQ 与检测指引</span></li>
+              <li><a href="https://avd.aliyun.com/vuln/AVD-2026-127507" target="_blank">阿里云漏洞库 AVD-2026-127507</a><span>国内修复与缓解建议</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 07 运维 ============ -->
+      <section class="page" id="page-ops">
+        <div class="card" id="opsConnectCard">
+          <div class="card-head">
+            <h2>连接 Oracle 实例</h2>
+            <span class="hint">默认账号模式；RCE 通道须成功回显并逐次授权，不自动连接</span>
+          </div>
+          <div class="ops-form-grid">
+            <div class="field"><label>连接方式</label>
+              <select id="opsMode" class="input">
+                <option value="rce">RCE 通道（复用已验证目标，无需数据库密码）</option>
+                <option value="normal" selected>数据库账号连接（go-ora）</option>
+              </select>
+            </div>
+            <div class="field"><label>主机 / URL</label><input id="opsHost" class="input mono" value="127.0.0.1" placeholder="127.0.0.1 或 host:port"></div>
+            <div class="field"><label>端口</label><input id="opsPort" class="input" type="number" value="1521" min="1" max="65535"></div>
+            <div class="field"><label>服务名 / SID</label><input id="opsService" class="input mono" value="FREEPDB1" placeholder="FREEPDB1 / FREEXDB"></div>
+            <div class="field"><label>用户名</label><input id="opsUser" class="input mono" value="system" placeholder="system"></div>
+            <div class="field"><label>密码</label><input id="opsPass" class="input" type="password" placeholder="数据库密码" autocomplete="new-password"></div>
+            <div class="field"><label>连接角色</label>
+              <select id="opsRole" class="input">
+                <option value="NORMAL">普通（NORMAL）</option>
+                <option value="SYSDBA">SYSDBA</option>
+                <option value="SYSOPER">SYSOPER</option>
+              </select>
+            </div>
+          </div>
+          <div class="ops-connect-row">
+            <div class="ops-opts">
+              <label class="checkline"><input type="checkbox" id="opsSSL"><span>SSL / TCPS 加密</span></label>
+              <label class="checkline"><input type="checkbox" id="opsSSLVerify"><span>校验 SSL 证书</span></label>
+              <button class="btn btn-ghost sm" id="btnOpsLabFill">填入本地靶场（FREEPDB1）</button>
+            </div>
+            <button class="btn btn-primary" id="btnOpsConnect">连接并管理</button>
+          </div>
+          <p class="hint" style="margin:10px 0 0">支持任意可通过 TCP 访问的 Oracle 实例（12c+ / 19c / 21c / 23ai / 26ai）。生产环境请使用最小权限运维账号；密码仅用于建立当前内存会话。</p>
+        </div>
+
+        <p class="source-note" id="opsRiskNote" role="status">未连接。点击连接才发请求；切换运维栏目不执行查询。</p>
+        <div class="ops-layout" id="opsWorkspace" hidden>
+          <aside class="ops-side card">
+            <div class="ops-conn-box" id="opsConnBox"></div>
+            <div class="ops-sessions" id="opsSessions"></div>
+            <nav class="ops-nav" id="opsNav">
+              <button class="ops-nav-item active" data-tab="overview">总览</button>
+              <button class="ops-nav-item" data-tab="tablespaces">表空间</button>
+              <button class="ops-nav-item" data-tab="sessions">会话</button>
+              <button class="ops-nav-item" data-tab="performance">性能</button>
+              <button class="ops-nav-item" data-tab="parameters">参数</button>
+              <button class="ops-nav-item" data-tab="sql">SQL 工作台</button>
+              <button class="ops-nav-item" data-tab="alertlog">告警日志</button>
+              <button class="ops-nav-item" data-tab="files">文件管理</button>
+            </nav>
+            <button class="btn btn-ghost sm block" id="btnOpsDisconnect" style="margin-top:12px">断开当前连接</button>
+          </aside>
+
+          <div class="ops-main">
+            <div class="ops-panel active" id="opsPanel-overview" data-panel="overview">
+              <div class="card-head"><h2>实例总览</h2><button id="btnOpsRefreshOverview" class="btn btn-primary sm">读取 / 刷新总览</button></div>
+              <div id="opsOverview"><div class="ops-empty">尚未读取。点击「读取 / 刷新总览」请求当前实例信息。</div></div>
+            </div>
+
+            <div class="ops-panel" id="opsPanel-tablespaces" data-panel="tablespaces">
+              <div class="card flush">
+                <div class="card-head pad"><h2>表空间使用情况</h2><button class="btn btn-ghost sm" id="btnOpsRefreshTables">刷新</button></div>
+                <div id="opsTablespaces"><div class="ops-empty">尚未读取，请点击刷新；导航不发送请求。</div></div>
+              </div>
+            </div>
+
+            <div class="ops-panel" id="opsPanel-sessions" data-panel="sessions">
+              <div class="card flush">
+                <div class="card-head pad"><h2>当前用户会话</h2><span class="hint">点击「终止」后需在 4 秒内再次点击确认</span><button class="btn btn-ghost sm" id="btnOpsRefreshSessions">刷新</button></div>
+                <div id="opsSessionsTable"><div class="ops-empty">尚未读取，请点击刷新；导航不发送请求。</div></div>
+              </div>
+            </div>
+
+            <div class="ops-panel" id="opsPanel-performance" data-panel="performance">
+              <div class="card flush">
+                <div class="card-head pad"><h2>Top SQL（按累计耗时）</h2><button class="btn btn-ghost sm" id="btnOpsRefreshPerf">刷新</button></div>
+                <div id="opsTopSQL"><div class="ops-empty">尚未读取，请点击刷新；导航不发送请求。</div></div>
+              </div>
+              <div class="card flush" style="margin-top:14px">
+                <div class="card-head pad"><h2>等待事件 Top 15（非 Idle）</h2></div>
+                <div id="opsWaits"><div class="ops-empty">尚未读取，请点击刷新；导航不发送请求。</div></div>
+              </div>
+            </div>
+
+            <div class="ops-panel" id="opsPanel-parameters" data-panel="parameters">
+              <div class="card flush">
+                <div class="card-head pad">
+                  <h2>数据库参数（v$parameter）</h2>
+                  <input id="opsParamSearch" class="input ops-param-search" placeholder="搜索参数名 / 值 / 说明…">
+                  <button class="btn btn-ghost sm" id="btnOpsRefreshParams">刷新</button>
+                </div>
+                <div id="opsParams"><div class="ops-empty">尚未读取，请点击刷新；导航不发送请求。</div></div>
+              </div>
+            </div>
+
+            <div class="ops-panel" id="opsPanel-sql" data-panel="sql">
+              <div class="card">
+                <div class="card-head pad"><h2>SQL 工作台</h2><span class="hint">Ctrl + Enter 执行 · 一次执行一条语句 · 默认只读，写操作需勾选允许</span></div>
+                <div class="ops-sql-templates" id="opsSqlTemplates"></div>
+                <div class="field"><textarea id="opsSqlInput" class="input mono ops-sql-input" spellcheck="false" placeholder="输入 SQL，例如：SELECT instance_name, status FROM v$instance"></textarea></div>
+                <div class="ops-sql-toolbar">
+                  <label class="checkline"><input type="checkbox" id="opsAllowWrite"><span>允许写操作（DDL / DML，自动提交）</span></label>
+                  <span class="hint" style="margin-left:auto">结果最多返回 200 行</span>
+                  <button class="btn btn-primary sm" id="btnOpsRunSql">执行 SQL</button>
+                </div>
+                <div class="ops-result" id="opsSqlResult"><div class="ops-empty">执行结果将显示在这里</div></div>
+              </div>
+            </div>
+
+            <div class="ops-panel" id="opsPanel-alertlog" data-panel="alertlog">
+              <div class="card flush">
+                <div class="card-head pad"><h2>告警日志（最近 100 条）</h2><button class="btn btn-ghost sm" id="btnOpsRefreshAlert">刷新</button></div>
+                <div id="opsAlertNote"></div>
+                <div id="opsAlertLog"><div class="ops-empty">尚未读取，请点击刷新；导航不发送请求。</div></div>
+              </div>
+            </div>
+
+            <div class="ops-panel" id="opsPanel-files" data-panel="files">
+              <div class="card">
+                <div class="card-head pad"><h2>文件管理（RCE 通道）</h2><span class="hint">浏览 / 读取目标主机文件，路径需对目标 Oracle 进程可读</span></div>
+                <div class="field">
+                  <label>目录 / 文件路径</label>
+                  <input id="opsFilePath" class="input mono" placeholder="$ORACLE_BASE/diag/rdbms">
+                  <span class="hint">支持绝对路径与环境变量（如 $ORACLE_HOME、$ORACLE_BASE）</span>
+                </div>
+                <p class="source-note" id="opsFilesReason" role="status">不可用：需已连接的 RCE 会话，逐次确认后才读取文件。</p>
+                <div class="ops-sql-toolbar">
+                  <button class="btn btn-primary sm" id="btnOpsFileList">列出目录</button>
+                  <button class="btn btn-ghost sm" id="btnOpsFileRead">读取文件</button>
+                  <button class="btn btn-ghost sm" id="btnOpsFileDownload">下载内容</button>
+                </div>
+                <div class="ops-result"><pre class="code" id="opsFileContent" style="min-height:180px">文件列表 / 内容将显示在这里</pre></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <aside class="evidence-rail" aria-label="证据与下一步">
+      <div class="rail-head"><span class="evidence-marker"></span><h2>证据与下一步</h2></div>
+      <h3>结论边界</h3><p id="evidenceSummary">尚无证据。版本区间不是利用成立证明，达到基线也不等于修复已验收。</p>
+      <h3>记录归属</h3><p id="evidenceScope">目标、当前验证与日志来源独立显示，不合并为数据库资产数量。</p>
+      <div class="next-action"><span class="hint">建议下一步 · 仅导航</span><button class="btn btn-primary block" id="btnNextStep" data-page="scan">输入已授权目标并安全排查</button></div>
+      <details open><summary>操作边界</summary><p>排查与证据核验优先。高风险验证和运维是独立入口；每次确认目标与风险后才发请求。</p><p>修复命令仅复制，不执行。复测需要返回排查页手动启动。</p></details>
+    </aside>
+    </div>
+    <footer class="statusbar">
+      <span id="statusText" role="status" aria-live="polite">就绪</span>
+      <span class="sb-right">Oracle24Shell 安全工作台 · 阅读须知不代替逐次授权 · 报告需显式生成</span>
+    </footer>
+  </main>
+</div>
+
+<div class="consent-overlay" id="consentModal" hidden>
+  <div class="consent-box" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+    <div class="consent-head">
+      <div class="consent-kicker">用户须知 · 不代替逐次授权</div>
+      <h2 id="consentTitle">Oracle24Shell 检测验证台 · 用户须知与风险告知</h2>
+      <p>请仔细阅读以下条款。阅读后点击底部「我已阅读完毕，知晓全部行为」即可，确认记录仅保存在本机 <code>consent.json</code>，仅表示已阅读；每次高风险操作必须单独确认目标与风险。</p>
+    </div>
+    <div class="consent-body">
+      <h4>一、合法授权范围</h4>
+      <p>本工具仅可用于你拥有合法授权的资产、隔离测试靶场或已取得书面许可的安全评估工作。使用者应自行确认对每一个测试目标具备合法授权，并遵守所在地法律法规与组织安全制度。</p>
+      <h4>二、功能与影响说明</h4>
+      <p>「排查」、本机核查与本机日志分析用于安全核验；从已验证目标采集日志仍可能重新执行目标命令，需单独确认；「RCE 验证探测」与「命令执行台」会发送完整 TNS/XDB 利用链并在目标 Oracle 进程上下文执行系统命令，可能导致数据库进程退出、服务中断及容器重启，仅限已获合法授权的目标使用。</p>
+      <h4>三、命令执行与回显边界</h4>
+      <p>本须知仅为阅读记录，不构成任何目标的授权。RCE 验证、命令执行及 RCE 运维读取均须逐次确认目标与风险。本地靶场可读取回显；远程目标需可达回调地址，OOB 仅按服务端验证流程按需启动，不代表当前已监听。</p>
+      <h4>四、禁止用途</h4>
+      <p>严禁将本工具用于未经授权的渗透测试、攻击、破坏、数据窃取、持久化驻留、横向移动或建立命令与控制（C2）基础设施。本工具不提供后渗透 C2 管理、远控会话、批量控制、持久化或数据外传功能。</p>
+      <h4>五、数据与隐私</h4>
+      <p>界面与 HTTP 服务仅绑定本机 <code>127.0.0.1</code> 并带随机令牌；工具不会向外部服务器回传检测数据；报告与确认记录仅写入本机本地目录。</p>
+      <h4>六、风险与责任</h4>
+      <p>本工具按现状提供，使用者应自行评估并承担使用过程中的全部风险与责任；因违反授权范围或误用造成的任何损失，由使用者自行承担。</p>
+    </div>
+    <div class="consent-form">
+      <button class="btn btn-ghost" id="btnConsentClose">暂不确认，返回安全工作台</button>
+      <div class="consent-sign">
+        <button class="btn btn-primary block" id="btnConsent">我已阅读完毕，知晓全部行为</button>
+      </div>
+      <div class="consent-foot" id="consentFoot">确认仅保存阅读记录。高风险操作每次都需要确认具体目标和风险；取消不会发送请求。可关闭须知继续查看安全工作台。</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# 构建产物
+*.exe
+*.exe~
+*.exe.stackdump
+dist/
+build/
+
+# 运行期数据：阅读确认记录与生成的取证报告都属于本地证据，不入库
+consent.json
+reports/
+*.log
+!samples/*.log
+
+# 环境与编辑器
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

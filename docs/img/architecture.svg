@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 560" font-family="-apple-system,Segoe UI,Helvetica Neue,Arial,sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#5A6663"/>
+    </marker>
+    <marker id="arw" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#B3261E"/>
+    </marker>
+  </defs>
+
+  <rect width="1360" height="560" fill="#F6F7F7"/>
+  <text x="40" y="46" font-size="21" font-weight="700" fill="#14181A">安全核验工作链 · Evidence-gated workflow</text>
+  <text x="40" y="70" font-size="13" fill="#6E7876">每一步只产出本层能证明的结论，下一步必须回头核对上一层的证据归属</text>
+
+  <!-- main chain -->
+  <g font-size="13.5">
+    <rect x="40" y="100" width="230" height="112" rx="12" fill="#FFFFFF" stroke="#DDE2E1"/>
+    <rect x="40" y="100" width="230" height="4" rx="2" fill="#0B8563"/>
+    <text x="58" y="130" font-size="11" fill="#8A9492">01</text>
+    <text x="58" y="152" font-weight="700" fill="#14181A">资产排查 Scan</text>
+    <text x="58" y="176" fill="#4E5856" font-size="12">TNS 握手 · NA 版本指纹</text>
+    <text x="58" y="194" fill="#4E5856" font-size="12">无认证 GET · 正常形态 aws</text>
+
+    <rect x="300" y="100" width="230" height="112" rx="12" fill="#FFFFFF" stroke="#DDE2E1"/>
+    <rect x="300" y="100" width="230" height="4" rx="2" fill="#1F5FA9"/>
+    <text x="318" y="130" font-size="11" fill="#8A9492">02</text>
+    <text x="318" y="152" font-weight="700" fill="#14181A">证据核验 Host</text>
+    <text x="318" y="176" fill="#4E5856" font-size="12">版本区间判定器</text>
+    <text x="318" y="194" fill="#4E5856" font-size="12">ELF64 补丁特征 / gadget</text>
+
+    <rect x="560" y="100" width="230" height="112" rx="12" fill="#FFFFFF" stroke="#DDE2E1"/>
+    <rect x="560" y="100" width="230" height="4" rx="2" fill="#7A5AF8"/>
+    <text x="578" y="130" font-size="11" fill="#8A9492">03</text>
+    <text x="578" y="152" font-weight="700" fill="#14181A">日志分析 Logs</text>
+    <text x="578" y="176" fill="#4E5856" font-size="12">6 条触发/后利用特征</text>
+    <text x="578" y="194" fill="#4E5856" font-size="12">样例与真实命中分账</text>
+
+    <rect x="820" y="100" width="230" height="112" rx="12" fill="#FFFFFF" stroke="#DDE2E1"/>
+    <rect x="820" y="100" width="230" height="4" rx="2" fill="#C77700"/>
+    <text x="838" y="130" font-size="11" fill="#8A9492">04</text>
+    <text x="838" y="152" font-weight="700" fill="#14181A">取证报告 Report</text>
+    <text x="838" y="176" fill="#4E5856" font-size="12">自包含 HTML · 全转义</text>
+    <text x="838" y="194" fill="#4E5856" font-size="12">排查不同步则拒绝生成</text>
+
+    <rect x="1080" y="100" width="240" height="112" rx="12" fill="#FFFFFF" stroke="#DDE2E1"/>
+    <rect x="1080" y="100" width="240" height="4" rx="2" fill="#14181A"/>
+    <text x="1098" y="130" font-size="11" fill="#8A9492">05</text>
+    <text x="1098" y="152" font-weight="700" fill="#14181A">修复复测 Repair</text>
+    <text x="1098" y="176" fill="#4E5856" font-size="12">补丁/收敛/监控清单</text>
+    <text x="1098" y="194" fill="#4E5856" font-size="12">复测需回 01 重跑</text>
+  </g>
+  <g stroke="#5A6663" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+    <path d="M270,156 L296,156"/><path d="M530,156 L556,156"/>
+    <path d="M790,156 L816,156"/><path d="M1050,156 L1076,156"/>
+  </g>
+
+  <!-- evidence layers -->
+  <text x="40" y="262" font-size="15" font-weight="700" fill="#14181A">四层证据互不替代 · Four evidence layers</text>
+  <g font-size="12.5">
+    <rect x="40" y="280" width="1280" height="34" rx="8" fill="#EAEEED"/>
+    <text x="58" y="302" fill="#4E5856" font-weight="600">证据层</text>
+    <text x="360" y="302" fill="#4E5856" font-weight="600">采集方式</text>
+    <text x="760" y="302" fill="#4E5856" font-weight="600">能证明</text>
+    <text x="1090" y="302" fill="#4E5856" font-weight="600">不能证明</text>
+
+    <rect x="40" y="314" width="1280" height="34" rx="0" fill="#FFFFFF"/>
+    <text x="58" y="336" fill="#14181A">① 版本区间</text>
+    <text x="360" y="336" fill="#4E5856">TNS NA 回执 / banner</text>
+    <text x="760" y="336" fill="#4E5856">落在公告受影响区间</text>
+    <text x="1090" y="336" fill="#B3261E">补丁是否已装</text>
+
+    <rect x="40" y="348" width="1280" height="34" rx="0" fill="#FAFBFB"/>
+    <text x="58" y="370" fill="#14181A">② 入口可达</text>
+    <text x="360" y="370" fill="#4E5856">XDB HTTP / HTTPS 探测</text>
+    <text x="760" y="370" fill="#4E5856">攻击面存在</text>
+    <text x="1090" y="370" fill="#B3261E">触发头能打通</text>
+
+    <rect x="40" y="382" width="1280" height="34" rx="0" fill="#FFFFFF"/>
+    <text x="58" y="404" fill="#14181A">③ 二进制特征</text>
+    <text x="360" y="404" fill="#4E5856">ELF64 符号 / gadget 匹配</text>
+    <text x="760" y="404" fill="#4E5856">该构建与漏洞版本一致</text>
+    <text x="1090" y="404" fill="#B3261E">实际执行成功</text>
+
+    <rect x="40" y="416" width="1280" height="34" rx="0" fill="#FAFBFB"/>
+    <text x="58" y="438" fill="#14181A">④ 执行回显</text>
+    <text x="360" y="438" fill="#4E5856">高风险验证 + OOB 回连</text>
+    <text x="760" y="438" fill="#0B8563">命令在目标上真实运行</text>
+    <text x="1090" y="438" fill="#B3261E">其余资产同样受影响</text>
+  </g>
+  <rect x="40" y="280" width="1280" height="170" rx="8" fill="none" stroke="#E6E8E8"/>
+  <line x1="345" y1="280" x2="345" y2="450" stroke="#E6E8E8"/>
+  <line x1="745" y1="280" x2="745" y2="450" stroke="#E6E8E8"/>
+  <line x1="1075" y1="280" x2="1075" y2="450" stroke="#E6E8E8"/>
+
+  <!-- gated entries -->
+  <g font-size="12.5">
+    <rect x="40" y="478" width="620" height="58" rx="10" fill="#FDF3F2" stroke="#F0CFCB"/>
+    <text x="58" y="502" font-weight="700" fill="#B3261E">独立入口 · 高风险验证</text>
+    <text x="58" y="522" fill="#6E7876">逐次 authorized:true + 原生确认框 + 整目标闸门；未确认不发送任何触发请求</text>
+
+    <rect x="700" y="478" width="620" height="58" rx="10" fill="#EEF4FB" stroke="#CFE0F2"/>
+    <text x="718" y="502" font-weight="700" fill="#1F5FA9">运行边界 · 本机工作台</text>
+    <text x="718" y="522" fill="#6E7876">仅绑定 127.0.0.1；每次启动随机 Token，API 走请求头；OOB 监听仅在确认后开启</text>
+  </g>
+</svg>
